@@ -1,0 +1,135 @@
+# Urban Traffic Prediction System Configuration
+project:
+  name: "urban-traffic-prediction"
+  version: "1.0.0"
+  description: "ML system for predicting urban traffic congestion"
+
+# Data Sources and API Configuration
+data_sources:
+  traffic_api:
+    provider: "tomtom"  # tomtom, here, or custom
+    base_url: "https://api.tomtom.com/traffic/services/4/flowSegmentData"
+    api_key: "${TOMTOM_API_KEY}"  # Set environment variable
+    rate_limit: 50  # requests per second
+    
+  weather_api:
+    provider: "openweathermap"
+    base_url: "https://api.openweathermap.org/data/2.5"
+    api_key: "${OPENWEATHER_API_KEY}"
+    rate_limit: 60
+    
+  events_api:
+    provider: "eventbrite"  # or csv placeholder
+    base_url: "https://www.eventbriteapi.com/v3"
+    api_key: "${EVENTBRITE_API_KEY}"
+    rate_limit: 1000
+    
+  gtfs_feed:
+    provider: "local"  # or agency-specific
+    feed_url: "https://example-transit.com/gtfs/gtfs.zip"
+    update_frequency: "daily"
+
+# Geographic Boundaries
+geography:
+  city_bounds:
+    north: 40.8176
+    south: 40.6892
+    east: -73.9442
+    west: -74.0431
+  road_segments:
+    min_length_m: 100
+    max_length_m: 2000
+    grid_size_m: 500
+
+# Data Processing Parameters
+preprocessing:
+  time_bucket_minutes: 15
+  missing_data:
+    forward_fill_limit_minutes: 30
+    use_segment_median: true
+  outlier_handling:
+    winsorize_percentiles: [1, 99]
+    speed_range: [0, 120]  # km/h
+  feature_engineering:
+    lag_periods: [1, 2, 3, 6, 12]  # time buckets
+    rolling_windows: [4, 8, 24]  # time buckets
+    spatial_neighbors: 5
+
+# Model Training Configuration
+models:
+  als:
+    factors: 50
+    regularization: 0.01
+    iterations: 50
+    alpha: 40.0
+    random_state: 42
+    
+  prophet:
+    seasonality_mode: "multiplicative"
+    yearly_seasonality: true
+    weekly_seasonality: true
+    daily_seasonality: true
+    add_country_holidays: true
+    country: "US"
+    parallel_segments: 4
+    
+  xgboost:
+    n_estimators: 500
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+    early_stopping_rounds: 50
+    
+  ensemble:
+    prophet_weight: 0.3
+    xgb_weight: 0.7
+    calibration_method: "isotonic"  # isotonic or platt
+
+# Cross-Validation Strategy
+cross_validation:
+  method: "expanding_window"  # expanding_window or rolling_window
+  initial_train_days: 30
+  forecast_horizon_days: 7
+  step_size_days: 1
+  spatial_cv: true
+  spatial_test_ratio: 0.2
+
+# Hyperparameter Tuning
+tuning:
+  enabled: true
+  framework: "optuna"
+  n_trials: 50
+  timeout_minutes: 60
+  sampler: "tpe"
+
+# File Paths
+paths:
+  data_root: "data"
+  raw_data: "data/raw"
+  processed_data: "data/processed"
+  models: "models"
+  reports: "reports"
+  logs: "logs"
+  notebooks: "notebooks"
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/training.log"
+
+# Reproducibility
+random_seed: 42
+
+# Performance
+n_jobs: -1  # Use all available cores
+memory_limit_gb: 8
+
+# Model Evaluation
+evaluation:
+  metrics: ["mae", "rmse", "mape", "r2"]
+  congestion_thresholds: [0.3, 0.5, 0.7, 0.9]
+  save_predictions: true
+  generate_plots: true
